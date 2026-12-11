@@ -1,11 +1,30 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router } from 'express';
-import { isValidSessionId } from '../config.js';
+import { config, isValidSessionId } from '../config.js';
 import { db } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { sessionManager } from '../services/sessionManager.js';
 
 const router = Router();
 router.use(requireAuth);
+
+const SAFE_FILENAME_REGEX = /^[a-zA-Z0-9._-]+$/;
+
+router.get('/media/:sessionId/:filename', (req, res) => {
+  const { sessionId, filename } = req.params;
+  if (!isValidSessionId(sessionId) || !SAFE_FILENAME_REGEX.test(filename || '')) {
+    return res.status(400).json({ error: 'Parameter media tidak valid.' });
+  }
+
+  const baseDir = path.resolve(config.dataDir, 'media', sessionId);
+  const filePath = path.resolve(baseDir, filename);
+  if (!filePath.startsWith(baseDir + path.sep) || !fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'File media tidak ditemukan.' });
+  }
+
+  return res.sendFile(filePath);
+});
 
 router.get('/', (req, res) => {
   const sessionId = req.query.session_id ? String(req.query.session_id).trim() : '';

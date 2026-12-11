@@ -17,41 +17,134 @@ const {
   fetchLatestBaileysVersion,
   makeCacheableSignalKeyStore,
   Browsers,
+  downloadMediaMessage,
 } = baileys;
 
 const baileysLogger = pino({ level: 'silent' });
 const PROCESSED_TTL_MS = 5 * 60 * 1000;
 const COOLDOWN_MS = 2000;
+const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function extractMessageText(msg) {
-  const m = msg?.message;
-  if (!m) return '';
-  if (m.conversation) return m.conversation;
-  if (m.extendedTextMessage?.text) return m.extendedTextMessage.text;
-  if (m.imageMessage?.caption) return m.imageMessage.caption;
-  if (m.videoMessage?.caption) return m.videoMessage.caption;
-  if (m.documentMessage?.caption) return m.documentMessage.caption;
+function unwrapMessageContent(rawMsg) {
+  let m = rawMsg;
+  for (let depth = 0; depth < 5 && m; depth++) {
+    if (m.ephemeralMessage?.message) {
+      m = m.ephemeralMessage.message;
+    } else if (m.viewOnceMessage?.message) {
+      m = m.viewOnceMessage.message;
+    } else if (m.viewOnceMessageV2?.message) {
+      m = m.viewOnceMessageV2.message;
+    } else if (m.viewOnceMessageV2Extension?.message) {
+      m = m.viewOnceMessageV2Extension.message;
+    } else if (m.documentWithCaptionMessage?.message) {
+      m = m.documentWithCaptionMessage.message;
+    } else if (m.editedMessage?.message) {
+      m = m.editedMessage.message;
+    } else {
+      break;
+    }
+  }
+  return m;
+}
+
+export function extractIncomingPayload(msg) {
+  const m = unwrapMessageContent(msg?.message);
+  if (!m) {
+    return { text: '', caption: '', mediaKind: null, mimeType: null, fileName: null };
+  }
+
+  if (m.conversation) {
+    return { text: m.conversation.trim(), caption: '', mediaKind: null, mimeType: null, fileName: null };
+  }
+  if (m.extendedTextMessage?.text) {
+    return { text: m.extendedTextMessage.text.trim(), caption: '', mediaKind: null, mimeType: null, fileName: null };
+  }
   if (m.buttonsResponseMessage?.selectedDisplayText) {
-    return m.buttonsResponseMessage.selectedDisplayText;
+    return { text: m.buttonsResponseMessage.selectedDisplayText.trim(), caption: '', mediaKind: null, mimeType: null, fileName: null };
   }
-  if (m.listResponseMessage?.title) return m.listResponseMessage.title;
+  if (m.listResponseMessage?.title) {
+    return { text: m.listResponseMessage.title.trim(), caption: '', mediaKind: null, mimeType: null, fileName: null };
+  }
   if (m.templateButtonReplyMessage?.selectedDisplayText) {
-    return m.templateButtonReplyMessage.selectedDisplayText;
+    return { text: m.templateButtonReplyMessage.selectedDisplayText.trim(), caption: '', mediaKind: null, mimeType: null, fileName: null };
   }
-  if (m.ephemeralMessage?.message) {
-    return extractMessageText({ message: m.ephemeralMessage.message });
+
+  if (m.imageMessage) {
+    const caption = (m.imageMessage.caption || '').trim();
+    return {
+      text: caption ? `[Foto dikirim] ${caption}` : '[Pelanggan mengirim foto]',
+      caption,
+      mediaKind: 'image',
+      mimeType: m.imageMessage.mimetype || 'image/jpeg',
+      fileName: null,
+    };
   }
-  if (m.viewOnceMessage?.message) {
-    return extractMessageText({ message: m.viewOnceMessage.message });
+
+  if (m.videoMessage) {
+    const caption = (m.videoMessage.caption || '').trim();
+    return {
+      text: caption ? `[Video dikirim] ${caption}` : '[Pelanggan mengirim video]',
+      caption,
+      mediaKind: 'video',
+      mimeType: m.videoMessage.mimetype || 'video/mp4',
+      fileName: null,
+    };
   }
-  if (m.viewOnceMessageV2?.message) {
-    return extractMessageText({ message: m.viewOnceMessageV2.message });
+
+  if (m.documentMessage) {
+    const caption = (m.documentMessage.caption || '').trim();
+    const fileName = (m.documentMessage.fileName || 'dokumen').trim();
+    return {
+      text: caption
+        ? `[Dokumen: ${fileName}] ${caption}`
+        : `[Pelanggan mengirim dokumen: ${fileName}]`,
+      caption,
+      mediaKind: 'document',
+      mimeType: m.documentMessage.mimetype || 'application/octet-stream',
+      fileName,
+    };
   }
-  return '';
+
+  if (m.audioMessage) {
+    return {
+      text: '[Pelanggan mengirim pesan suara/audio]',
+      caption: '',
+      mediaKind: 'audio',
+      mimeType: m.audioMessage.mimetype || 'audio/ogg',
+      fileName: null,
+    };
+  }
+
+  const loc = m.locationMessage || m.liveLocationMessage;
+  if (loc) {
+    const lat = loc.degreesLatitude;
+    const lng = loc.degreesLongitude;
+    const place = [loc.name, loc.address].filter(Boolean).join(', ');
+    const coords =
+      Number.isFinite(lat) && Number.isFinite(lng) ? `${lat},${lng}` : '';
+    const detail = [place, coords].filter(Boolean).join(' • ');
+    return {
+      text: detail ? `[Pelanggan mengirim lokasi: ${detail}]` : '[Pelanggan mengirim lokasi]',
+      caption: '',
+      mediaKind: 'location',
+      mimeType: null,
+      fileName: null,
+    };
+  }
+
+  return { text: '', caption: '', mediaKind: null, mimeType: null, fileName: null };
+}
+
+function getExtFromMime(mimeType) {
+  const lower = String(mimeType || '').toLowerCase();
+  if (lower.includes('png')) return 'png';
+  if (lower.includes('webp')) return 'webp';
+  if (lower.includes('gif')) return 'gif';
+  return 'jpg';
 }
 
 function formatPhoneFromJid(jid) {
@@ -77,6 +170,7 @@ class SessionManager {
     this.botSentIds = new Map();
     this.senderCooldowns = new Map();
     this.chatQueues = new Map();
+    this.pendingBatches = new Map();
     this.watchdogTimer = null;
     this.isShuttingDown = false;
   }
@@ -396,8 +490,9 @@ class SessionManager {
       return;
     }
 
-    const text = extractMessageText(msg).trim();
-    if (!text) return;
+    const payload = extractIncomingPayload(msg);
+    if (!payload.text && !payload.mediaKind) return;
+    const text = payload.text;
 
     const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId);
     if (!session) return;
@@ -434,40 +529,48 @@ class SessionManager {
       return;
     }
 
-    // Customer incoming message: enqueue per chat so replies stay ordered
-    const queueKey = `${sessionId}:${remoteJid}`;
-    const prev = this.chatQueues.get(queueKey) || Promise.resolve();
-    const next = prev
-      .then(() =>
-        this.processCustomerMessage({
-          sessionId,
-          sock,
-          remoteJid,
-          contactName,
-          text,
-          waMsgId,
-        })
-      )
-      .catch((err) => {
-        logger.error('WA', `Queue error ${queueKey}: ${err.message}`);
-      })
-      .finally(() => {
-        if (this.chatQueues.get(queueKey) === next) {
-          this.chatQueues.delete(queueKey);
+    let mediaPath = null;
+    let mediaType = null;
+    let imageAttachment = null;
+
+    if (payload.mediaKind === 'image') {
+      try {
+        const buffer = await downloadMediaMessage(
+          msg,
+          'buffer',
+          {},
+          {
+            logger: baileysLogger,
+            reuploadRequest: sock.updateMediaMessage,
+          }
+        );
+
+        if (Buffer.isBuffer(buffer) && buffer.length > 0) {
+          if (buffer.length <= MAX_IMAGE_BYTES) {
+            const mediaDir = path.join(config.dataDir, 'media', sessionId);
+            fs.mkdirSync(mediaDir, { recursive: true });
+            const safeId = String(waMsgId || Date.now()).replace(/[^a-zA-Z0-9_-]/g, '');
+            const ext = getExtFromMime(payload.mimeType);
+            const filename = `${Date.now()}-${safeId}.${ext}`;
+            fs.writeFileSync(path.join(mediaDir, filename), buffer);
+
+            mediaPath = `${sessionId}/${filename}`;
+            mediaType = payload.mimeType || 'image/jpeg';
+            imageAttachment = {
+              mimeType: mediaType,
+              base64: buffer.toString('base64'),
+            };
+            logger.info('WA', `[${sessionId}] Foto pelanggan diunduh (${Math.round(buffer.length / 1024)} KB) -> ${mediaPath}`);
+          } else {
+            logger.warn('WA', `[${sessionId}] Ukuran foto terlalu besar (${buffer.length} bytes), dilewati analisis visual.`);
+          }
         }
-      });
+      } catch (err) {
+        logger.warn('WA', `[${sessionId}] Gagal mengunduh foto pelanggan: ${err.message}`);
+      }
+    }
 
-    this.chatQueues.set(queueKey, next);
-  }
-
-  async processCustomerMessage({
-    sessionId,
-    sock,
-    remoteJid,
-    contactName,
-    text,
-    waMsgId,
-  }) {
+    // Save customer message immediately so Inbox updates in real-time
     const savedCustomerMsg = this.saveMessage({
       sessionId,
       remoteJid,
@@ -475,9 +578,65 @@ class SessionManager {
       senderType: 'customer',
       text,
       waMessageId: waMsgId,
+      mediaPath,
+      mediaType,
       incrementUnread: true,
     });
 
+    if (session.bot_enabled !== 1) return;
+
+    // Debounce consecutive messages/photos from the same customer (3s) so AI gives 1 natural unified reply
+    const batchKey = `${sessionId}:${remoteJid}`;
+    let batch = this.pendingBatches.get(batchKey);
+    if (!batch) {
+      batch = {
+        timer: null,
+        sock,
+        contactName,
+        items: [],
+      };
+      this.pendingBatches.set(batchKey, batch);
+    }
+
+    batch.sock = sock;
+    batch.contactName = contactName;
+    batch.items.push({
+      text,
+      msgKey: msg.key,
+      savedCustomerMsgId: savedCustomerMsg.id,
+      imageAttachment,
+    });
+
+    if (batch.timer) clearTimeout(batch.timer);
+    batch.timer = setTimeout(() => {
+      const readyBatch = this.pendingBatches.get(batchKey);
+      this.pendingBatches.delete(batchKey);
+      if (!readyBatch || readyBatch.items.length === 0 || this.isShuttingDown) return;
+
+      const prev = this.chatQueues.get(batchKey) || Promise.resolve();
+      const next = prev
+        .then(() =>
+          this.processCustomerBatch({
+            sessionId,
+            remoteJid,
+            batch: readyBatch,
+          })
+        )
+        .catch((err) => {
+          logger.error('WA', `Queue error ${batchKey}: ${err.message}`);
+        })
+        .finally(() => {
+          if (this.chatQueues.get(batchKey) === next) {
+            this.chatQueues.delete(batchKey);
+          }
+        });
+
+      this.chatQueues.set(batchKey, next);
+    }, 3000);
+  }
+
+  async processCustomerBatch({ sessionId, remoteJid, batch }) {
+    const { sock, contactName, items } = batch;
     const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId);
     if (!session || session.bot_enabled !== 1) return;
 
@@ -498,14 +657,31 @@ class SessionManager {
       await sleep(COOLDOWN_MS);
     }
 
+    // Mark customer messages as read naturally (blue tick)
+    const msgKeys = items.map((i) => i.msgKey).filter(Boolean);
+    if (msgKeys.length > 0) {
+      try {
+        await sock.readMessages(msgKeys);
+      } catch {
+        // ignore read receipt failure
+      }
+    }
+
+    const combinedText = items.map((i) => i.text).join('\n');
+    const latestImage =
+      [...items].reverse().find((i) => i.imageAttachment)?.imageAttachment || null;
+    const lastItem = items[items.length - 1];
+
     const aiResult = await generateReply({
       session,
       remoteJid,
-      userMessage: text,
+      userMessage: combinedText,
       contactName,
+      imageAttachment: latestImage,
     });
 
-    const delayMs = Math.max(300, Math.min(8000, Number(session.reply_delay_ms) || 1200));
+    const baseDelay = Math.max(300, Math.min(8000, Number(session.reply_delay_ms) || 1200));
+    const typingMs = Math.min(6000, Math.max(baseDelay, 1200 + aiResult.reply.length * 18));
     const jitter = Math.floor(Math.random() * 500);
 
     try {
@@ -513,7 +689,7 @@ class SessionManager {
     } catch {
       // ignore presence error
     }
-    await sleep(delayMs + jitter);
+    await sleep(typingMs + jitter);
     try {
       await sock.sendPresenceUpdate('paused', remoteJid);
     } catch {
@@ -543,7 +719,7 @@ class SessionManager {
       aiProviderUsed: aiResult.providerUsed,
       aiModelUsed: aiResult.modelUsed,
       matchedCorrectionId: aiResult.matchedCorrectionIds?.[0] || null,
-      replyToMessageId: savedCustomerMsg.id,
+      replyToMessageId: lastItem.savedCustomerMsgId,
     });
 
     logger.info(
@@ -563,6 +739,8 @@ class SessionManager {
     aiModelUsed = null,
     matchedCorrectionId = null,
     replyToMessageId = null,
+    mediaPath = null,
+    mediaType = null,
     pausedUntil = undefined,
     incrementUnread = false,
     resetUnread = false,
@@ -572,8 +750,9 @@ class SessionManager {
       .prepare(
         `INSERT INTO messages (
           session_id, remote_jid, contact_name, sender_type, message_text,
-          wa_message_id, ai_provider_used, ai_model_used, matched_correction_id, reply_to_message_id, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          wa_message_id, ai_provider_used, ai_model_used, matched_correction_id, reply_to_message_id,
+          media_path, media_type, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         sessionId,
@@ -586,6 +765,8 @@ class SessionManager {
         aiModelUsed,
         matchedCorrectionId,
         replyToMessageId,
+        mediaPath,
+        mediaType,
         nowIso
       );
 
@@ -737,6 +918,11 @@ class SessionManager {
       clearInterval(this.watchdogTimer);
       this.watchdogTimer = null;
     }
+
+    for (const batch of this.pendingBatches.values()) {
+      if (batch.timer) clearTimeout(batch.timer);
+    }
+    this.pendingBatches.clear();
 
     const ids = Array.from(this.clients.keys());
     for (const id of ids) {

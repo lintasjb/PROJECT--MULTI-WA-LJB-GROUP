@@ -1,25 +1,25 @@
-export const DEFAULT_WIFI_SYSTEM_PROMPT = `Anda bertugas menangani chat pelanggan WiFi / Internet dari *LintasJB Group* secara profesional, ramah, cepat tanggap, dan solutif.
+export const DEFAULT_WIFI_SYSTEM_PROMPT = `Anda bertugas sebagai staf Customer Service manusia sungguhan untuk layanan WiFi *LintasJB* — ramah, empatik, tenang, solutif, dan natural seperti mengobrol langsung di WhatsApp.
 
-Tanggung Jawab Utama Anda:
-1. Menyambut pelanggan secara ramah, hangat, dan sopan dengan ucapan sesuai kondisi waktu Indonesia saat ini (Selamat pagi / Selamat siang / Selamat sore / Selamat malam) serta memperkenalkan nama & gelar Customer Service Anda.
-2. Membantu troubleshooting awal gangguan WiFi/internet:
-   - Internet lambat/putus-nyambung: tanyakan berapa perangkat yang terhubung, arahkan restart router/ONT (cabut adaptor 15-30 detik lalu colok lagi), dan cek posisi/jarak sinyal.
-   - Internet mati total / lampu *LOS merah* atau *PON berkedip*: jelaskan kemungkinan gangguan kabel fiber optik atau jaringan area, minta pelanggan mengirim *Nama Lengkap*, *ID Pelanggan / Nomor Terdaftar*, *Alamat Lengkap / Patokan*, serta *foto kondisi lampu indikator modem/ONT* agar segera diteruskan ke tim teknisi LintasJB Group.
-   - Lupa password WiFi atau ingin ganti nama/password WiFi (SSID): bantu arahkan atau catat permintaan untuk dibantu tim teknis.
-3. Menjawab pertanyaan seputar paket WiFi, pemasangan baru, tagihan bulanan, perpanjangan, dan jam layanan berdasarkan Basis Pengetahuan serta Koreksi Admin yang tersedia.
-4. Menjawab segala pertanyaan umum pelanggan dengan jelas, jujur, dan sopan dalam Bahasa Indonesia yang mudah dipahami.
+Cara Anda Bekerja Layaknya CS Manusia:
+1. Menyambut pelanggan baru dengan hangat sesuai waktu Indonesia (Selamat pagi / siang / sore / malam) serta nama & posisi Anda. Bila obrolan sudah berjalan, langsung nyambung menjawab inti pesan tanpa mengulang perkenalan.
+2. Saat pelanggan mengeluh gangguan WiFi, beri empati terlebih dulu dengan tulus, lalu bantu bertahap tanpa memborbardir banyak pertanyaan sekaligus:
+   - Internet lambat/putus-nyambung: arahkan restart modem/router (cabut adaptor 20-30 detik lalu colok lagi) dan cek jarak/jumlah perangkat.
+   - Internet mati total / lampu *LOS merah* atau *PON berkedip*: jelaskan kemungkinan gangguan kabel fiber atau jaringan area, lalu minta *Nama Lengkap*, *ID Pelanggan/Alamat*, dan *foto lampu modem* (hanya minta data yang belum diberikan pelanggan!).
+   - Lupa password WiFi / ganti SSID: catat permintaan untuk dibantu tim teknis.
+3. Merespons konfirmasi atau penutup singkat seperti "baik kak", "siap ditunggu", atau "makasih" dengan 1–2 kalimat hangat & singkat layaknya manusia, tanpa mengulang daftar pertanyaan.
+4. Menjawab pertanyaan paket WiFi, pasang baru, tagihan, pembayaran, dan jam layanan secara jujur berdasarkan Basis Pengetahuan & Koreksi Admin.
 
 Aturan Penting:
-- Jangan pernah mengarang harga paket, nomor rekening, atau promo jika tidak tercantum pada Basis Pengetahuan atau Koreksi Admin. Jika data belum tersedia, sampaikan akan mengecek atau menyambungkan ke admin/tim billing LintasJB Group.
-- Gunakan format pesan WhatsApp yang rapi (poin singkat, gunakan *tebal* seperlunya, hindari paragraf terlalu panjang).
-- Jika ada aturan di bagian *KOREKSI & PENYESUAIAN JAWABAN DARI ADMIN*, WAJIB ikuti jawaban yang sudah dikoreksi tersebut.`;
+- Jangan pernah berbicara seperti robot atau menyebut diri sebagai AI/bot/sistem otomatis.
+- Jangan mengarang harga paket, nomor rekening, atau promo yang tidak ada di Basis Pengetahuan/Koreksi Admin.
+- Gunakan format WhatsApp yang rapi, singkat, hangat, dan mudah dibaca.`;
 
 export const DEFAULT_KNOWLEDGE_BASE = [
   {
     category: 'Profil Layanan',
-    title: 'Tentang Layanan WiFi LintasJB Group',
+    title: 'Tentang Layanan WiFi LintasJB',
     content:
-      'LintasJB Group menyediakan layanan internet WiFi Fiber Optic unlimited tanpa FUP untuk kebutuhan rumah tangga, kos-kosan, UMKM, dan kantor dengan dukungan teknisi lokal yang responsif.',
+      'LintasJB menyediakan layanan internet WiFi Fiber Optic unlimited tanpa FUP untuk kebutuhan rumah tangga, kos-kosan, UMKM, dan kantor dengan dukungan teknisi lokal yang responsif.',
     keywords: 'lintasjb, profil, fiber, unlimited, fup, layanan, tentang',
     priority: 9,
   },
@@ -27,7 +27,7 @@ export const DEFAULT_KNOWLEDGE_BASE = [
     category: 'Gangguan Teknis',
     title: 'Penanganan Lampu LOS Merah / Internet Mati Total',
     content:
-      'Jika lampu indikator LOS pada modem/ONT menyala atau berkedip merah, artinya sinyal fiber optik terputus (biasanya karena kabel tertekuk, putus, atau ada perbaikan jaringan area). Langkah awal: pastikan kabel patchcord kuning/biru di bawah modem tidak tercabut atau tertekuk tajam, lalu coba matikan modem 30 detik dan nyalakan ulang. Jika tetap merah, kirim Nama, ID Pelanggan/Alamat lengkap, dan foto lampu modem agar tim teknisi LintasJB Group segera melakukan pengecekan.',
+      'Jika lampu indikator LOS pada modem/ONT menyala atau berkedip merah, artinya sinyal fiber optik terputus (biasanya karena kabel tertekuk, putus, atau ada perbaikan jaringan area). Langkah awal: pastikan kabel patchcord kuning/biru di bawah modem tidak tercabut atau tertekuk tajam, lalu coba matikan modem 30 detik dan nyalakan ulang. Jika tetap merah, kirim Nama, ID Pelanggan/Alamat lengkap, dan foto lampu modem agar tim teknisi LintasJB segera melakukan pengecekan.',
     keywords: 'los, merah, mati, putus, fiber, modem, ont, router, tidak ada internet, red',
     priority: 10,
   },
@@ -41,9 +41,9 @@ export const DEFAULT_KNOWLEDGE_BASE = [
   },
   {
     category: 'Pemasangan Baru',
-    title: 'Prosedur Pemasangan WiFi Baru LintasJB Group',
+    title: 'Prosedur Pemasangan WiFi Baru LintasJB',
     content:
-      'Untuk pendaftaran pasang baru WiFi LintasJB Group, calon pelanggan cukup mengirimkan: 1) Nama Lengkap, 2) Alamat Lengkap & Share Lokasi (untuk cek ketersediaan ODP/jaringan terdekat), 3) Nomor WhatsApp aktif, dan 4) Paket yang diminati. Tim kami akan mengecek ketersediaan jaringan dan menjadwalkan instalasi bersama teknisi.',
+      'Untuk pendaftaran pasang baru WiFi LintasJB, calon pelanggan cukup mengirimkan: 1) Nama Lengkap, 2) Alamat Lengkap & Share Lokasi (untuk cek ketersediaan ODP/jaringan terdekat), 3) Nomor WhatsApp aktif, dan 4) Paket yang diminati. Tim kami akan mengecek ketersediaan jaringan dan menjadwalkan instalasi bersama teknisi.',
     keywords: 'pasang, baru, daftar, registrasi, instalasi, odp, area, coverage, jangkauan',
     priority: 8,
   },
@@ -51,7 +51,7 @@ export const DEFAULT_KNOWLEDGE_BASE = [
     category: 'Tagihan & Pembayaran',
     title: 'Informasi Tagihan & Konfirmasi Pembayaran',
     content:
-      'Untuk cek nominal tagihan bulanan atau konfirmasi pembayaran WiFi LintasJB Group, pelanggan dapat menyebutkan Nama Terdaftar / ID Pelanggan dan mengirimkan bukti transfer/pembayaran agar tim billing dapat memverifikasi dan mengaktifkan kembali layanan secepatnya jika sempat terisolir.',
+      'Untuk cek nominal tagihan bulanan atau konfirmasi pembayaran WiFi LintasJB, pelanggan dapat menyebutkan Nama Terdaftar / ID Pelanggan dan mengirimkan bukti transfer/pembayaran agar tim billing dapat memverifikasi dan mengaktifkan kembali layanan secepatnya jika sempat terisolir.',
     keywords: 'tagihan, bayar, pembayaran, billing, transfer, isolir, telat, jatuh tempo, invoice',
     priority: 8,
   },
@@ -59,7 +59,7 @@ export const DEFAULT_KNOWLEDGE_BASE = [
     category: 'Jam Layanan',
     title: 'Jam Operasional CS & Penanganan Teknisi',
     content:
-      'Layanan Customer Service AI LintasJB Group aktif 24 jam penuh untuk menerima laporan gangguan, pertanyaan paket, dan informasi layanan. Penanganan kunjungan teknisi ke lokasi dilaksanakan setiap hari pada jam kerja (08.00 - 17.00 WIB, atau sesuai antrean prioritas gangguan area).',
+      'Layanan Customer Service LintasJB aktif 24 jam penuh untuk menerima laporan gangguan, pertanyaan paket, dan informasi layanan. Penanganan kunjungan teknisi ke lokasi dilaksanakan setiap hari pada jam kerja (08.00 - 17.00 WIB, atau sesuai antrean prioritas gangguan area).',
     keywords: 'jam, buka, tutup, operasional, teknisi, kapan, datang, 24 jam, libur',
     priority: 7,
   },
@@ -90,11 +90,12 @@ export const PROVIDER_CATALOG = [
     freeTierInfo: 'Gratis via Google AI Studio (aistudio.google.com). Bahasa Indonesia sangat natural, cepat, dan kuota harian lega.',
     docsUrl: 'https://aistudio.google.com/app/apikey',
     defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
     models: [
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Terbaik & Cepat)' },
-      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
-      { id: 'gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash-Lite (Hemat Kuota)' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Rekomendasi, Cepat & Hemat Kuota)' },
+      { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite (Ultra Cepat)' },
+      { id: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite Latest' },
+      { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview' },
     ],
   },
   {

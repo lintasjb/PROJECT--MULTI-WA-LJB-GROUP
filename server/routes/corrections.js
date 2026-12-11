@@ -65,7 +65,7 @@ router.post('/corrections', requireAuth, async (req, res) => {
       await sessionManager.sendManualMessage(
         String(body.target_session_id),
         String(body.target_jid),
-        `Mohon maaf sebelumnya atas informasi kami. Berikut jawaban yang benar:\n\n${correctAnswer}`,
+        `Mohon maaf sebelumnya ya Kak, izin meluruskan infonya:\n\n${correctAnswer}`,
         { pauseBot: false }
       );
       revisionSent = true;

@@ -128,8 +128,19 @@ export function initDatabase() {
     );
   `);
 
+  ensureColumn('messages', 'media_path', 'TEXT');
+  ensureColumn('messages', 'media_type', 'TEXT');
+
   seedInitialData();
   logger.info('DB', `SQLite siap di ${config.dbPath}`);
+}
+
+function ensureColumn(tableName, columnName, columnDef) {
+  const cols = db.prepare(`PRAGMA table_info(${tableName})`).all();
+  if (!cols.some((c) => c.name === columnName)) {
+    db.exec(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${columnDef}`);
+    logger.info('DB', `Migrasi kolom ${tableName}.${columnName} ditambahkan.`);
+  }
 }
 
 function seedInitialData() {

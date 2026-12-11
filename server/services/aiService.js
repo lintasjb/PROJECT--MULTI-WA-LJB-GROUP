@@ -200,7 +200,25 @@ export function getIndonesianTimeContext(
   };
 }
 
-function shouldOpenWithGreeting(userMessage, priorHistoryCount) {
+export function sanitizeCustomerName(rawName) {
+  const cleaned = String(rawName || '')
+    .replace(/[^\p{L}\s'-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!/[a-zA-Z]{2,}/.test(cleaned)) return '';
+  return cleaned.split(' ').slice(0, 2).join(' ');
+}
+
+function isShortAcknowledgement(userMessage) {
+  const norm = normalizeText(userMessage);
+  if (!norm || norm.length > 48) return false;
+  return /^(baik+|oke+|ok+|siap+|sip+|iya+|ya+|oh+|ooh+|makasih|terima kasih|tq|thx|thanks|noted|ditunggu)(\s+(kak|min|mas|mbak|pak|bu|bang|gan|ya+|nih|ditunggu|banget|oke|siap))*\s*$/.test(
+    norm
+  );
+}
+
+function shouldOpenWithGreeting(userMessage, priorHistoryCount, shortAck) {
+  if (shortAck && priorHistoryCount > 0) return false;
   if (priorHistoryCount === 0) return true;
   const norm = normalizeText(userMessage);
   if (!norm) return false;
@@ -209,44 +227,84 @@ function shouldOpenWithGreeting(userMessage, priorHistoryCount) {
   ) || /\b(nama kamu|siapa kamu|siapa ini|kenalan)\b/.test(norm);
 }
 
+export function cleanReplyBrandText(text) {
+  return String(text || '').replace(/\b(lintas\s*jb)\s+group\b/gi, 'LintasJB');
+}
+
 function buildSystemPrompt(
   session,
   guides,
   knowledgeItems,
-  contactName,
+  cleanName,
   timeCtx,
-  shouldGreet
+  shouldGreet,
+  { hasImageAttachment = false, isCurrentMessageMedia = false, shortAck = false } = {}
 ) {
   const botName = session.bot_name || 'CS Bot';
-  const botTitle = session.bot_title || 'Customer Service WiFi LintasJB Group';
-  const greeting = session.bot_greeting || '';
-  const baseInstruction = (session.system_prompt || '').trim() || DEFAULT_WIFI_SYSTEM_PROMPT;
+  const botTitle = cleanReplyBrandText(
+    session.bot_title || 'Customer Service WiFi LintasJB'
+  );
+  const greeting = cleanReplyBrandText(session.bot_greeting || '');
+  const baseInstruction = cleanReplyBrandText(
+    (session.system_prompt || '').trim() || DEFAULT_WIFI_SYSTEM_PROMPT
+  );
+  const sapaanKak = cleanName ? `Kak ${cleanName}` : 'Kak';
 
-  const greetingInstruction = shouldGreet
-    ? `- WAJIB sambut pelanggan secara ramah di awal balasan menggunakan ucapan waktu "${timeCtx.greeting}" (contoh: "${timeCtx.greeting}${contactName ? ` Kak ${contactName}` : ' Kak'}! Saya ${botName}, ${botTitle}. Ada yang bisa saya bantu ${timeCtx.period} ini?"). Jika pelanggan mengucapkan salam seperti Assalamualaikum, balas "Waalaikumsalam, ${timeCtx.greeting.toLowerCase()}...".`
-    : `- Pelanggan sedang melanjutkan percakapan. Tetap bersikap hangat dan selaras dengan waktu ${timeCtx.period} ini tanpa perlu mengulang perkenalan panjang.`;
+  let greetingInstruction;
+  if (shortAck) {
+    greetingInstruction =
+      `- Pelanggan baru saja mengirim konfirmasi/penutup singkat (seperti "baik kak", "siap ditunggu", "makasih"). Balas 1-2 kalimat singkat, hangat, dan sangat natural layaknya CS manusia (contoh: "Siap ${sapaanKak}, sama-sama! Mohon ditunggu ya, nanti begitu ada kabar dari tim teknisi langsung saya kabari 😊"). DILARANG mengulang perkenalan, DILARANG mengulang permintaan data/foto, dan DILARANG membahas foto jika pelanggan tidak mengirim foto di pesan terakhir.`;
+  } else if (shouldGreet) {
+    greetingInstruction = `- Sambut pelanggan dengan hangat dan natural di awal balasan memakai "${timeCtx.greeting}" (contoh: "${timeCtx.greeting} ${sapaanKak}! Saya ${botName} dari ${botTitle}. Ada yang bisa saya bantu ${timeCtx.period} ini?"). Jika pelanggan mengucap salam seperti Assalamualaikum, balas "Waalaikumsalam, ${timeCtx.greeting.toLowerCase()} ${sapaanKak}...".`;
+  } else {
+    greetingInstruction = `- Pelanggan sedang melanjutkan percakapan sebelumnya. Langsung tanggapi inti pesan pelanggan dengan ramah dan nyambung seperti manusia yang mengingat obrolan barusan — JANGAN mengulang perkenalan nama/gelar lagi.`;
+  }
+
+  const mediaLines = [];
+  if (hasImageAttachment) {
+    mediaLines.push(
+      '=== PENANGANAN FOTO PELANGGAN (MODE VISUAL AKTIF) ===',
+      '- Pelanggan baru saja mengirim FOTO dan gambarnya DILAMPIRKAN pada pesan terakhir.',
+      '- Amati foto dengan teliti seperti teknisi/CS manusia: jika itu foto modem/ONT WiFi, perhatikan warna lampu indikator yang menyala/mati (Power, PON, LOS, LAN, WLAN) dan apakah ada kabel terlepas/tertekuk atau info pada stiker modem; jika bukti transfer, baca nominal/tanggal/tujuannya.',
+      '- Berikan tanggapan yang empatik, jelas, dan solutif.'
+    );
+  } else if (isCurrentMessageMedia) {
+    mediaLines.push(
+      '=== PENANGANAN FOTO / MEDIA PELANGGAN ===',
+      '- Pesan terakhir pelanggan berisi media/foto/lokasi ("[Pelanggan mengirim foto]" / "[Foto dikirim]" / "[Pelanggan mengirim lokasi...]"), artinya kiriman SUDAH MASUK & DITERIMA oleh tim kami.',
+      '- JANGAN PERNAH bilang foto belum terkirim atau belum terlihat! Konfirmasikan dengan ramah bahwa foto/lokasi sudah diterima dan langsung diteruskan ke tim teknisi. Jika data Nama/Alamat belum ada di riwayat chat, tanyakan secara singkat dan sopan.'
+    );
+  }
 
   const parts = [
-    `IDENTITAS BOT WHATSAPP SESI INI:`,
-    `- Perusahaan: LintasJB Group`,
-    `- Nama Bot AI: ${botName}`,
-    `- Gelar / Jabatan: ${botTitle}`,
-    greeting ? `- Referensi Gaya Bicara Sesi: "${greeting}" (tetap utamakan ucapan "${timeCtx.greeting}" sesuai waktu sekarang)` : '',
-    contactName ? `- Nama Pelanggan yang Sedang Chat: ${contactName}` : '',
+    `IDENTITAS CS MANUSIA SESI INI:`,
+    `- Nama Layanan / Perusahaan: LintasJB (Layanan Internet WiFi Fiber)`,
+    `- Nama Anda: ${botName}`,
+    `- Posisi / Gelar: ${botTitle}`,
+    greeting ? `- Gaya Bicara Khas: "${greeting}" (tetap utamakan "${timeCtx.greeting}" saat menyapa awal)` : '',
+    cleanName ? `- Nama Pelanggan: ${cleanName} (panggil "${sapaanKak}")` : `- Panggil pelanggan dengan sapaan hangat "Kak" (JANGAN pernah memanggil titik/angka/simbol aneh)`,
     '',
-    `WAKTU SAAT INI & ATURAN SAPAAN RAMAH:`,
-    `- Hari/Tanggal & Jam Sekarang: ${timeCtx.dateString}, pukul ${timeCtx.timeString}`,
-    `- Kondisi Waktu Sekarang: ${timeCtx.period.toUpperCase()} — Salam wajib: "${timeCtx.greeting}"`,
+    `GAYA KOMUNIKASI CS MANUSIA PROFESIONAL (WAJIB):`,
+    `- Berbicaralah 100% seperti staf Customer Service manusia sungguhan — hangat, sabar, empatik, luwes, dan tidak kaku seperti robot/template.`,
+    `- Saat menyebut nama layanan atau tim teknisi ke pelanggan, selalu sebut "LintasJB" saja (JANGAN pernah menambahkan kata "Group").`,
+    `- DILARANG menyebut diri sebagai AI/bot/sistem otomatis, dan DILARANG memakai kalimat template berulang seperti "Terima kasih telah menghubungi...", "berdasarkan basis pengetahuan", atau "laporan tercatat di sistem otomatis".`,
+    `- Tunjukkan empati nyata saat pelanggan mengeluh gangguan WiFi (misal "Maaf banget ya Kak jadi terganggu aktivitasnya..."), lalu bantu langkah demi langkah tanpa menanyakan terlalu banyak hal sekaligus.`,
+    `- BACA RIWAYAT CHAT! Jangan pernah menanyakan ulang nama/alamat/foto jika sudah dikirim pelanggan di chat sebelumnya, dan jangan mengklaim pelanggan mengirim foto pada pesan yang hanya berupa teks biasa.`,
+    `- Sesuaikan panjang jawaban: konfirmasi singkat cukup 1-2 kalimat; panduan teknis cukup 2-4 poin ringkas dengan bahasa sehari-hari yang sopan (boleh pakai 1 emoji secukupnya).`,
+    '',
+    `KONTEKS WAKTU SEKARANG:`,
+    `- ${timeCtx.dateString}, pukul ${timeCtx.timeString} (${timeCtx.period.toUpperCase()})`,
     greetingInstruction,
+    ...mediaLines,
     '',
-    `INSTRUKSI UTAMA CUSTOMER SERVICE:`,
+    `SOP & PENGETAHUAN LAYANAN WIFI:`,
     baseInstruction,
   ];
 
   if (knowledgeItems.length > 0) {
-    parts.push('', '=== BASIS PENGETAHUAN WIFI LINTASJB GROUP ===');
+    parts.push('', '=== BASIS PENGETAHUAN WIFI LINTASJB ===');
     for (const kb of knowledgeItems) {
-      parts.push(`[${kb.category}] ${kb.title}:\n${kb.content}`);
+      parts.push(`[${kb.category}] ${cleanReplyBrandText(kb.title)}:\n${cleanReplyBrandText(kb.content)}`);
     }
   }
 
@@ -332,20 +390,47 @@ async function fetchWithTimeout(url, options, timeoutMs = 25000) {
   }
 }
 
-async function callGemini({ apiKey, baseUrl, model, systemPrompt, messages, temperature }) {
+async function callGemini({
+  apiKey,
+  baseUrl,
+  model,
+  systemPrompt,
+  messages,
+  temperature,
+  imageAttachment = null,
+}) {
   if (!apiKey) throw new Error('API Key Google Gemini belum diisi');
   const rootUrl = (baseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
-  const modelId = model || 'gemini-2.5-flash';
-  const url = `${rootUrl}/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const modelId = model || 'gemini-3.5-flash-lite';
+  const url = `${rootUrl}/models/${encodeURIComponent(modelId)}:generateContent`;
 
-  const contents = messages.map((m) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }],
-  }));
+  const lastUserIdx = messages.reduce(
+    (acc, m, idx) => (m.role === 'user' ? idx : acc),
+    -1
+  );
+
+  const contents = messages.map((m, idx) => {
+    const parts = [{ text: m.content }];
+    if (imageAttachment?.base64 && idx === lastUserIdx) {
+      parts.push({
+        inlineData: {
+          mimeType: imageAttachment.mimeType || 'image/jpeg',
+          data: imageAttachment.base64,
+        },
+      });
+    }
+    return {
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts,
+    };
+  });
 
   const res = await fetchWithTimeout(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents,
@@ -364,7 +449,8 @@ async function callGemini({ apiKey, baseUrl, model, systemPrompt, messages, temp
   const data = await res.json();
   const text =
     data?.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || '')
+      ?.filter((p) => !p.thought)
+      .map((p) => p.text || '')
       .join('')
       .trim() || '';
 
@@ -380,6 +466,7 @@ async function callOpenAICompatible({
   systemPrompt,
   messages,
   temperature,
+  imageAttachment = null,
 }) {
   const meta = getProviderMeta(providerId);
   const requiresKey = meta ? meta.requiresApiKey : false;
@@ -409,7 +496,30 @@ async function callOpenAICompatible({
     headers['X-Title'] = 'LintasJB Group Multi-WA AI CS';
   }
 
-  const payloadMessages = [{ role: 'system', content: systemPrompt }, ...messages];
+  const lastUserIdx = messages.reduce(
+    (acc, m, idx) => (m.role === 'user' ? idx : acc),
+    -1
+  );
+
+  const formattedMessages = messages.map((m, idx) => {
+    if (imageAttachment?.base64 && idx === lastUserIdx) {
+      return {
+        role: m.role,
+        content: [
+          { type: 'text', text: m.content },
+          {
+            type: 'image_url',
+            image_url: {
+              url: `data:${imageAttachment.mimeType || 'image/jpeg'};base64,${imageAttachment.base64}`,
+            },
+          },
+        ],
+      };
+    }
+    return m;
+  });
+
+  const payloadMessages = [{ role: 'system', content: systemPrompt }, ...formattedMessages];
 
   const res = await fetchWithTimeout(endpoint, {
     method: 'POST',
@@ -443,6 +553,7 @@ async function invokeProvider({
   systemPrompt,
   messages,
   temperature,
+  imageAttachment = null,
 }) {
   if (providerId === 'gemini') {
     return await callGemini({
@@ -452,6 +563,7 @@ async function invokeProvider({
       systemPrompt,
       messages,
       temperature,
+      imageAttachment,
     });
   }
   return await callOpenAICompatible({
@@ -462,6 +574,7 @@ async function invokeProvider({
     systemPrompt,
     messages,
     temperature,
+    imageAttachment,
   });
 }
 
@@ -510,11 +623,12 @@ export async function generateReply({
   userMessage,
   contactName = '',
   historyOverride = null,
+  imageAttachment = null,
 }) {
   const startMs = Date.now();
   const { exactMatch, guides } = findMatchingCorrections(session.id, userMessage);
 
-  if (exactMatch) {
+  if (exactMatch && !imageAttachment) {
     try {
       db.prepare('UPDATE corrections SET hit_count = hit_count + 1 WHERE id = ?').run(
         exactMatch.id
@@ -535,6 +649,8 @@ export async function generateReply({
   }
 
   const timeCtx = getIndonesianTimeContext();
+  const cleanName = sanitizeCustomerName(contactName);
+  const shortAck = isShortAcknowledgement(userMessage);
   const knowledgeItems = findRelevantKnowledge(session.id, userMessage);
 
   let history = Array.isArray(historyOverride)
@@ -548,15 +664,34 @@ export async function generateReply({
   }
 
   const priorHistoryCount = Math.max(0, history.length - 1);
-  const shouldGreet = shouldOpenWithGreeting(userMessage, priorHistoryCount);
-  const systemPrompt = buildSystemPrompt(
+  const shouldGreet = shouldOpenWithGreeting(userMessage, priorHistoryCount, shortAck);
+  const hasImage = Boolean(imageAttachment?.base64);
+  const isCurrentMessageMedia =
+    hasImage ||
+    /^\[(Foto dikirim|Pelanggan mengirim foto|Video dikirim|Pelanggan mengirim video|Dokumen:|Pelanggan mengirim dokumen|Pelanggan mengirim lokasi|Pelanggan mengirim pesan suara)/.test(
+      String(userMessage || '')
+    );
+
+  const systemPromptWithVision = buildSystemPrompt(
     session,
     guides,
     knowledgeItems,
-    contactName,
+    cleanName,
     timeCtx,
-    shouldGreet
+    shouldGreet,
+    { hasImageAttachment: hasImage, isCurrentMessageMedia, shortAck }
   );
+  const systemPromptTextOnly = hasImage
+    ? buildSystemPrompt(
+        session,
+        guides,
+        knowledgeItems,
+        cleanName,
+        timeCtx,
+        shouldGreet,
+        { hasImageAttachment: false, isCurrentMessageMedia, shortAck }
+      )
+    : systemPromptWithVision;
 
   const providerConfigs = getProviderConfigsMap();
   const chain = buildAttemptChain(session, providerConfigs);
@@ -564,15 +699,36 @@ export async function generateReply({
 
   for (const candidate of chain) {
     try {
-      const reply = await invokeProvider({
-        providerId: candidate.providerId,
-        apiKey: candidate.apiKey,
-        baseUrl: candidate.baseUrl,
-        model: candidate.model,
-        systemPrompt,
-        messages: history,
-        temperature: Number(session.temperature ?? 0.4),
-      });
+      const canSendImageToProvider = hasImage && candidate.providerId !== 'pollinations';
+      let reply;
+      try {
+        reply = await invokeProvider({
+          providerId: candidate.providerId,
+          apiKey: candidate.apiKey,
+          baseUrl: candidate.baseUrl,
+          model: candidate.model,
+          systemPrompt: canSendImageToProvider ? systemPromptWithVision : systemPromptTextOnly,
+          messages: history,
+          temperature: Number(session.temperature ?? 0.4),
+          imageAttachment: canSendImageToProvider ? imageAttachment : null,
+        });
+      } catch (visionErr) {
+        if (!canSendImageToProvider) throw visionErr;
+        logger.warn(
+          'AI',
+          `Vision tidak didukung/gagal di ${candidate.providerId} (${visionErr.message}), mencoba ulang mode teks...`
+        );
+        reply = await invokeProvider({
+          providerId: candidate.providerId,
+          apiKey: candidate.apiKey,
+          baseUrl: candidate.baseUrl,
+          model: candidate.model,
+          systemPrompt: systemPromptTextOnly,
+          messages: history,
+          temperature: Number(session.temperature ?? 0.4),
+          imageAttachment: null,
+        });
+      }
 
       if (guides.length > 0) {
         const updateHit = db.prepare('UPDATE corrections SET hit_count = hit_count + 1 WHERE id = ?');
@@ -582,7 +738,7 @@ export async function generateReply({
       }
 
       return {
-        reply,
+        reply: cleanReplyBrandText(reply),
         providerUsed: candidate.providerId,
         modelUsed: candidate.model,
         matchedCorrectionIds: guides.map((g) => g.id),
@@ -599,14 +755,24 @@ export async function generateReply({
   logger.error('AI', `Semua provider gagal untuk sesi ${session.id}`, { errors });
 
   const botName = session.bot_name || 'CS Bot';
-  const botTitle = session.bot_title || 'Customer Service WiFi LintasJB Group';
-  const fallbackReply =
-    `${timeCtx.greeting}${contactName ? ` Kak ${contactName}` : ' Kak'}, saya *${botName}* (${botTitle}).\n` +
-    `Terima kasih telah menghubungi *LintasJB Group*. Pesan Anda sudah kami terima dan sedang kami teruskan ke tim CS/Teknisi kami agar segera dibantu.\n` +
-    `Jika terkait gangguan WiFi, mohon sertakan *Nama*, *Alamat Lengkap*, dan *foto lampu modem* ya.`;
+  const botTitle = cleanReplyBrandText(
+    session.bot_title || 'Customer Service WiFi LintasJB'
+  );
+  const sapaanKak = cleanName ? `Kak ${cleanName}` : 'Kak';
+  let fallbackReply;
+
+  if (shortAck && priorHistoryCount > 0) {
+    fallbackReply = `Siap ${sapaanKak}, sama-sama! Mohon ditunggu sebentar ya, nanti begitu ada kabar dari tim kami langsung saya kabari 🙏`;
+  } else if (isCurrentMessageMedia) {
+    fallbackReply = `Baik ${sapaanKak}, fotonya sudah saya terima dan langsung saya teruskan ke tim teknisi LintasJB untuk dicek ya. Mohon ditunggu sebentar 🙏`;
+  } else {
+    fallbackReply =
+      `${timeCtx.greeting} ${sapaanKak}, saya *${botName}* (${botTitle}). ` +
+      `Pesan Kakak sudah saya terima dan sedang saya teruskan ke tim teknis agar bisa segera dibantu. Mohon ditunggu sebentar ya 🙏`;
+  }
 
   return {
-    reply: fallbackReply,
+    reply: cleanReplyBrandText(fallbackReply),
     providerUsed: 'fallback-template',
     modelUsed: 'static-safe',
     matchedCorrectionIds: guides.map((g) => g.id),

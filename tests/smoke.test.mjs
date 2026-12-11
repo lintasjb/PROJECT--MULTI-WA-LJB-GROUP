@@ -3,7 +3,12 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getIndonesianTimeContext } from '../server/services/aiService.js';
+import {
+  cleanReplyBrandText,
+  getIndonesianTimeContext,
+  sanitizeCustomerName,
+} from '../server/services/aiService.js';
+import { extractIncomingPayload } from '../server/services/sessionManager.js';
 
 const TEST_PORT = 3456;
 const BASE_URL = `http://127.0.0.1:${TEST_PORT}`;
@@ -234,7 +239,65 @@ async function run() {
     assert.equal(evening.greeting, 'Selamat malam');
     console.log('✓ 8. Sapaan ramah sesuai waktu Indonesia (pagi/siang/sore/malam) OK');
 
-    console.log('\nSEMUA SMOKE TEST LULUS (8/8)!');
+    // 9. Incoming media extraction (photo without caption, ephemeral/viewOnce photo, location, document)
+    const imgNoCap = extractIncomingPayload({
+      message: { imageMessage: { mimetype: 'image/jpeg' } },
+    });
+    assert.equal(imgNoCap.mediaKind, 'image');
+    assert.equal(imgNoCap.text, '[Pelanggan mengirim foto]');
+
+    const imgEphemeral = extractIncomingPayload({
+      message: {
+        ephemeralMessage: {
+          message: {
+            viewOnceMessage: {
+              message: { imageMessage: { mimetype: 'image/png', caption: 'ini modem saya' } },
+            },
+          },
+        },
+      },
+    });
+    assert.equal(imgEphemeral.mediaKind, 'image');
+    assert.equal(imgEphemeral.text, '[Foto dikirim] ini modem saya');
+
+    const locPayload = extractIncomingPayload({
+      message: {
+        locationMessage: {
+          degreesLatitude: -6.2,
+          degreesLongitude: 106.8,
+          name: 'Rumah Pelanggan',
+        },
+      },
+    });
+    assert.equal(locPayload.mediaKind, 'location');
+    assert.ok(locPayload.text.includes('-6.2,106.8'));
+
+    const docPayload = extractIncomingPayload({
+      message: {
+        documentMessage: { fileName: 'bukti-transfer.pdf', mimetype: 'application/pdf' },
+      },
+    });
+    assert.equal(docPayload.mediaKind, 'document');
+    assert.ok(docPayload.text.includes('bukti-transfer.pdf'));
+    console.log('✓ 9. Ekstraksi foto tanpa caption, ephemeral/viewOnce, lokasi & dokumen OK');
+
+    // 10. Customer name sanitization
+    assert.equal(sanitizeCustomerName('.'), '');
+    assert.equal(sanitizeCustomerName('...'), '');
+    assert.equal(sanitizeCustomerName('138431191613648'), '');
+    assert.equal(sanitizeCustomerName('Budi Santoso Pratama'), 'Budi Santoso');
+    assert.equal(sanitizeCustomerName('lindaayu'), 'lindaayu');
+    console.log('✓ 10. Sanitasi nama pelanggan WhatsApp (cegah "Kak .") OK');
+
+    // 11. Remove "Group" after "LintasJB" in bot replies
+    assert.equal(
+      cleanReplyBrandText('tim teknisi LintasJB Group ya Kak'),
+      'tim teknisi LintasJB ya Kak'
+    );
+    assert.equal(cleanReplyBrandText('*LINTASJB GROUP*'), '*LintasJB*');
+    console.log('✓ 11. Pembersihan kata "Group" pada balasan bot (LintasJB) OK');
+
+    console.log('\nSEMUA SMOKE TEST LULUS (11/11)!');
   } finally {
     if (serverProc && !serverProc.killed) {
       serverProc.kill('SIGTERM');

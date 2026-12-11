@@ -284,6 +284,22 @@ export default function InboxPage({ sessions, socket }) {
                           </span>
                         </div>
 
+                        {m.media_path && m.media_type?.startsWith('image/') && (
+                          <a
+                            href={`/api/chats/media/${m.media_path}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mb-2 block overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950"
+                          >
+                            <img
+                              src={`/api/chats/media/${m.media_path}`}
+                              alt="Foto dari pelanggan"
+                              className="max-h-64 w-auto object-contain"
+                              loading="lazy"
+                            />
+                          </a>
+                        )}
+
                         <p className="whitespace-pre-wrap text-sm leading-relaxed">
                           {m.message_text}
                         </p>
