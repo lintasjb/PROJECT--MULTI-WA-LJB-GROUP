@@ -1,0 +1,39 @@
+services:
+  lintasjb-multiwa:
+    build: .
+    image: lintasjb-multiwa:latest
+    container_name: lintasjb-multiwa
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - TZ=Asia/Jakarta
+      - DATA_DIR=/app/data
+      - SESSIONS_DIR=/app/sessions
+    volumes:
+      - ./data:/app/data
+      - ./sessions:/app/sessions
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s

@@ -1,0 +1,245 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const TEST_PORT = 3456;
+const BASE_URL = `http://127.0.0.1:${TEST_PORT}`;
+const TMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'lintasjb-test-'));
+const DATA_DIR = path.join(TMP_ROOT, 'data');
+const SESSIONS_DIR = path.join(TMP_ROOT, 'sessions');
+
+const ADMIN_USER = 'admin';
+const ADMIN_PASS = 'TestPass@2026';
+
+let serverProc = null;
+
+async function waitForHealth() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const res = await fetch(`${BASE_URL}/api/health`);
+      if (res.ok) return await res.json();
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error('Server gagal merespons /api/health dalam batas waktu');
+}
+
+async function api(urlPath, { method = 'GET', token = '', body } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`${BASE_URL}${urlPath}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data };
+}
+
+async function run() {
+  console.log('Memulai server uji di port', TEST_PORT);
+  serverProc = spawn(process.execPath, ['server/index.js'], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      PORT: String(TEST_PORT),
+      NODE_ENV: 'test',
+      DATA_DIR,
+      SESSIONS_DIR,
+      ADMIN_USERNAME: ADMIN_USER,
+      ADMIN_PASSWORD: ADMIN_PASS,
+      DISABLE_AUTH_RATE_LIMIT: '1',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  let stderrBuf = '';
+  serverProc.stderr.on('data', (d) => {
+    stderrBuf += d.toString();
+  });
+
+  try {
+    // 1. Health check
+    const health = await waitForHealth();
+    assert.equal(health.status, 'ok');
+    assert.equal(health.db, 'ok');
+    assert.equal(health.brand, 'LintasJB Group');
+    console.log('✓ 1. Health endpoint & SQLite WAL OK');
+
+    // 2. Auth protection check
+    const unauth = await api('/api/sessions');
+    assert.equal(unauth.status, 401);
+    console.log('✓ 2. Proteksi endpoint tanpa token mengembalikan 401');
+
+    // 3. Login negative + positive
+    const badLogin = await api('/api/auth/login', {
+      method: 'POST',
+      body: { username: ADMIN_USER, password: 'salah-password' },
+    });
+    assert.equal(badLogin.status, 401);
+
+    const goodLogin = await api('/api/auth/login', {
+      method: 'POST',
+      body: { username: ADMIN_USER, password: ADMIN_PASS },
+    });
+    assert.equal(goodLogin.status, 200);
+    assert.ok(goodLogin.data.token);
+    const token = goodLogin.data.token;
+    console.log('✓ 3. Login JWT & penolakan password salah OK');
+
+    // 4. Multi-session creation with distinct bot names & titles
+    const s1 = await api('/api/sessions', {
+      method: 'POST',
+      token,
+      body: {
+        id: 'cs-area-1',
+        display_name: 'CS WiFi Area Timur',
+        bot_name: 'Nadia',
+        bot_title: 'Customer Service WiFi LintasJB Group Area Timur',
+        ai_provider: 'pollinations',
+        ai_model: 'openai',
+      },
+    });
+    assert.equal(s1.status, 201);
+    assert.equal(s1.data.session.bot_name, 'Nadia');
+
+    const s2 = await api('/api/sessions', {
+      method: 'POST',
+      token,
+      body: {
+        id: 'cs-area-2',
+        display_name: 'CS WiFi Area Barat',
+        bot_name: 'Raka',
+        bot_title: 'Customer Service WiFi LintasJB Group Area Barat',
+        ai_provider: 'pollinations',
+        ai_model: 'openai',
+      },
+    });
+    assert.equal(s2.status, 201);
+    assert.equal(s2.data.session.bot_name, 'Raka');
+    console.log('✓ 4. Multi-sesi WA dengan nama & gelar bot AI berbeda (Nadia & Raka) OK');
+
+    // 5. Security: path traversal & invalid sessionId rejected
+    const badSession = await api('/api/sessions', {
+      method: 'POST',
+      token,
+      body: { id: '../etc', display_name: 'Bad' },
+    });
+    assert.equal(badSession.status, 400);
+
+    // Security: provider API key masking
+    const saveProv = await api('/api/providers/gemini', {
+      method: 'PUT',
+      token,
+      body: { enabled: true, api_key: 'AIzaSySecretTestKey1234567890' },
+    });
+    assert.equal(saveProv.status, 200);
+    assert.equal(saveProv.data.provider.hasApiKey, true);
+    assert.ok(saveProv.data.provider.apiKeyMasked.includes('****'));
+    assert.ok(!JSON.stringify(saveProv.data).includes('AIzaSySecretTestKey1234567890'));
+    console.log('✓ 5. Validasi path-traversal & masking API key provider AI OK');
+
+    // 6. Bot Correction per-session vs global (exact mode tested deterministically)
+    const corrSession = await api('/api/corrections', {
+      method: 'POST',
+      token,
+      body: {
+        session_id: 'cs-area-1',
+        customer_question: 'Berapa harga paket wifi 20 mbps?',
+        wrong_answer: 'Rp 300.000',
+        correct_answer:
+          'Halo Kak, saya Nadia dari LintasJB Group Area Timur. Paket WiFi 20 Mbps Unlimited kami Rp 165.000/bulan.',
+        keywords: 'harga, paket, 20 mbps',
+        match_mode: 'exact',
+      },
+    });
+    assert.equal(corrSession.status, 201);
+
+    const simArea1 = await api('/api/simulator/chat', {
+      method: 'POST',
+      token,
+      body: {
+        sessionId: 'cs-area-1',
+        message: 'Berapa harga paket wifi 20 mbps?',
+      },
+    });
+    assert.equal(simArea1.status, 200);
+    assert.equal(simArea1.data.mode, 'exact');
+    assert.ok(simArea1.data.reply.includes('Rp 165.000/bulan'));
+
+    // Global correction test across both sessions
+    const corrGlobal = await api('/api/corrections', {
+      method: 'POST',
+      token,
+      body: {
+        session_id: null,
+        customer_question: 'Rekening transfer pembayaran resmi LintasJB Group apa?',
+        wrong_answer: 'BCA 00000',
+        correct_answer:
+          'Pembayaran resmi WiFi LintasJB Group hanya melalui BCA 1234567890 a.n. PT LintasJB Group.',
+        keywords: 'rekening, transfer, pembayaran resmi',
+        match_mode: 'exact',
+      },
+    });
+    assert.equal(corrGlobal.status, 201);
+
+    const simGlobal2 = await api('/api/simulator/chat', {
+      method: 'POST',
+      token,
+      body: {
+        sessionId: 'cs-area-2',
+        message: 'Rekening transfer pembayaran resmi LintasJB Group apa?',
+      },
+    });
+    assert.equal(simGlobal2.status, 200);
+    assert.equal(simGlobal2.data.mode, 'exact');
+    assert.ok(simGlobal2.data.reply.includes('1234567890'));
+    console.log('✓ 6. Sistem Koreksi Bot AI (khusus sesi & global) via Simulator OK');
+
+    // 7. Knowledge Base CRUD & Overview
+    const kbAdd = await api('/api/knowledge', {
+      method: 'POST',
+      token,
+      body: {
+        category: 'Promo',
+        title: 'Promo Gratis Pasang',
+        content: 'Gratis biaya instalasi untuk pemasangan paket 30 Mbps bulan ini.',
+        keywords: 'promo, gratis pasang',
+        priority: 9,
+      },
+    });
+    assert.equal(kbAdd.status, 201);
+
+    const overview = await api('/api/system/overview', { token });
+    assert.equal(overview.status, 200);
+    assert.ok(overview.data.sessionsTotal >= 3);
+    assert.ok(overview.data.activeCorrections >= 2);
+    assert.ok(overview.data.activeKnowledge >= 7);
+    console.log('✓ 7. CRUD Knowledge Base & System Overview OK');
+
+    console.log('\nSEMUA SMOKE TEST LULUS (7/7)!');
+  } finally {
+    if (serverProc && !serverProc.killed) {
+      serverProc.kill('SIGTERM');
+      await new Promise((r) => setTimeout(r, 800));
+    }
+    try {
+      fs.rmSync(TMP_ROOT, { recursive: true, force: true });
+    } catch {
+      // ignore transient Windows file lock
+    }
+    if (stderrBuf.trim()) {
+      console.error('SERVER STDERR:\n', stderrBuf);
+    }
+  }
+}
+
+run().catch((err) => {
+  console.error('SMOKE TEST GAGAL:', err);
+  process.exit(1);
+});
