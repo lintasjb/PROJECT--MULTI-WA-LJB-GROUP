@@ -15,11 +15,11 @@ function StatusBadge({ status }) {
     connecting: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
     reconnecting: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
     logged_out: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-    disconnected: 'bg-slate-800 text-slate-400 border-slate-700',
+    disconnected: 'bg-slate-800 text-slate-300 border-slate-700',
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide ${
         map[status] || map.disconnected
       }`}
     >
@@ -62,60 +62,60 @@ export default function DashboardPage({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Sesi WhatsApp Aktif</span>
+            <span className="text-xs font-semibold text-slate-300">Sesi WhatsApp Aktif</span>
             <Smartphone className="h-5 w-5 text-emerald-400" />
           </div>
           <p className="mt-2 text-3xl font-extrabold text-white">
             {overview?.sessionsConnected ?? 0}
-            <span className="text-base font-medium text-slate-500">
+            <span className="text-base font-medium text-slate-400">
               {' '}
               / {overview?.sessionsTotal ?? sessions.length}
             </span>
           </p>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-xs text-slate-300">
             Multi-sesi berjalan paralel 24 jam
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Balasan AI Hari Ini</span>
+            <span className="text-xs font-semibold text-slate-300">Balasan AI Hari Ini</span>
             <MessageCircle className="h-5 w-5 text-cyan-400" />
           </div>
           <p className="mt-2 text-3xl font-extrabold text-white">
             {overview?.botRepliesToday ?? 0}
           </p>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-xs text-slate-300">
             Dari {overview?.incomingToday ?? 0} chat pelanggan masuk hari ini
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Koreksi &amp; Pengetahuan</span>
+            <span className="text-xs font-semibold text-slate-300">Koreksi &amp; Pengetahuan</span>
             <Sparkles className="h-5 w-5 text-violet-400" />
           </div>
           <p className="mt-2 text-3xl font-extrabold text-white">
             {overview?.activeCorrections ?? 0}
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-sm font-medium text-slate-400">
               {' '}
               + {overview?.activeKnowledge ?? 0} KB
             </span>
           </p>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-xs text-slate-300">
             Aturan koreksi &amp; basis pengetahuan WiFi aktif
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Kesehatan Server 24/7</span>
+            <span className="text-xs font-semibold text-slate-300">Kesehatan Server 24/7</span>
             <Activity className="h-5 w-5 text-teal-400" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-white font-mono">
             {formatUptime(overview?.uptimeSeconds ?? 0)}
           </p>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-xs text-slate-300">
             RAM: {overview?.memoryRssMb ?? 0} MB • {overview?.enabledProviders ?? 0} AI Provider aktif
           </p>
         </div>
@@ -128,7 +128,7 @@ export default function DashboardPage({
             <h2 className="text-base font-bold text-white">
               Status Sesi WhatsApp &amp; Identitas Bot AI
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-300">
               Setiap sesi memiliki nama bot Customer Service &amp; mesin AI tersendiri.
             </p>
           </div>
@@ -157,7 +157,7 @@ export default function DashboardPage({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-bold text-white">{s.display_name}</p>
-                  <p className="text-[11px] font-mono text-slate-500">
+                  <p className="text-xs font-mono text-slate-300">
                     ID: {s.id} • {s.phone_number || 'Belum tertaut'}
                   </p>
                 </div>
@@ -168,13 +168,13 @@ export default function DashboardPage({
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
                   <Bot className="h-3.5 w-3.5" />
                   <span>{s.bot_name}</span>
-                  <span className="text-slate-500">•</span>
-                  <span className="text-[11px] font-normal text-slate-400 truncate">
+                  <span className="text-slate-400">•</span>
+                  <span className="text-xs font-normal text-slate-200 truncate">
                     {s.bot_title}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Engine: <span className="text-slate-200 font-mono">{s.ai_provider}</span> ({s.ai_model})
+                <p className="mt-1 text-xs text-slate-300">
+                  Engine: <span className="text-white font-mono">{s.ai_provider}</span> ({s.ai_model})
                 </p>
               </div>
             </div>

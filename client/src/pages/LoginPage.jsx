@@ -37,12 +37,12 @@ export default function LoginPage({ onSuccess }) {
 
       <div className="relative z-10 w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl backdrop-blur-xl">
         <div className="mb-6 flex flex-col items-center text-center">
-          <BrandLogo />
+          <BrandLogo size="lg" />
           <h1 className="mt-5 text-xl font-bold text-white">
             Panel Admin Multi-WhatsApp &amp; Bot AI
           </h1>
-          <p className="mt-1 text-xs text-slate-400">
-            Sistem Customer Service WiFi Otomatis 24 Jam — LintasJB Group
+          <p className="mt-1 text-xs text-slate-300">
+            Sistem Customer Service WiFi Otomatis 24 Jam — LINTASJB GROUP
           </p>
         </div>
 
@@ -96,7 +96,7 @@ export default function LoginPage({ onSuccess }) {
           </button>
         </form>
 
-        <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400">
+        <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-300">
           <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
           <div>
             Dilindungi autentikasi JWT, proteksi brute-force, &amp; penyimpanan lokal terenkripsi.

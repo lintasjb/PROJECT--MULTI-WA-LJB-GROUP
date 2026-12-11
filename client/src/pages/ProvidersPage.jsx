@@ -68,7 +68,7 @@ export default function ProvidersPage({ providers, onRefresh }) {
     <div className="space-y-5">
       <div>
         <h2 className="text-lg font-bold text-white">Pilihan Bot AI Gratis &amp; Cadangan Otomatis</h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-300">
           Aktifkan satu atau lebih provider AI gratis di bawah ini. Jika salah satu limit kuota tercapai, sistem otomatis beralih ke provider cadangan agar CS tetap berjalan 24 jam.
         </p>
       </div>
@@ -96,11 +96,11 @@ export default function ProvidersPage({ providers, onRefresh }) {
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-bold text-white">{p.name}</h3>
-                      <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
+                      <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-xs font-bold text-cyan-300">
                         {p.badge}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-400 leading-relaxed">
+                    <p className="mt-1 text-xs text-slate-300 leading-relaxed">
                       {p.freeTierInfo}
                     </p>
                   </div>
@@ -122,8 +122,8 @@ export default function ProvidersPage({ providers, onRefresh }) {
                   {p.requiresApiKey && (
                     <div>
                       <div className="mb-1 flex items-center justify-between">
-                        <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-300">
-                          <KeyRound className="h-3 w-3 text-cyan-400" />
+                        <label className="flex items-center gap-1 text-xs font-semibold text-slate-200">
+                          <KeyRound className="h-3.5 w-3.5 text-cyan-400" />
                           API Key Gratis
                         </label>
                         {p.docsUrl && (
@@ -131,7 +131,7 @@ export default function ProvidersPage({ providers, onRefresh }) {
                             href={p.docsUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-400 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-400 hover:underline"
                           >
                             Ambil Key Gratis <ExternalLink className="h-3 w-3" />
                           </a>
@@ -151,7 +151,7 @@ export default function ProvidersPage({ providers, onRefresh }) {
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-300">
+                      <label className="mb-1 block text-xs font-semibold text-slate-200">
                         Model Default
                       </label>
                       <select
@@ -168,14 +168,14 @@ export default function ProvidersPage({ providers, onRefresh }) {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-300">
+                      <label className="mb-1 block text-xs font-semibold text-slate-200">
                         Endpoint URL
                       </label>
                       <input
                         type="text"
                         value={d.base_url}
                         onChange={(e) => updateDraft(p.id, { base_url: e.target.value }, p)}
-                        className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-[11px] font-mono text-slate-300 focus:border-cyan-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
                       />
                     </div>
                   </div>

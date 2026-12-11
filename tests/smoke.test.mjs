@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { getIndonesianTimeContext } from '../server/services/aiService.js';
 
 const TEST_PORT = 3456;
 const BASE_URL = `http://127.0.0.1:${TEST_PORT}`;
@@ -222,7 +223,18 @@ async function run() {
     assert.ok(overview.data.activeKnowledge >= 7);
     console.log('✓ 7. CRUD Knowledge Base & System Overview OK');
 
-    console.log('\nSEMUA SMOKE TEST LULUS (7/7)!');
+    // 8. Time-aware Indonesian greeting context (pagi, siang, sore, malam)
+    const morning = getIndonesianTimeContext(new Date('2026-12-11T00:30:00Z'), 'Asia/Jakarta');
+    const noon = getIndonesianTimeContext(new Date('2026-12-11T05:30:00Z'), 'Asia/Jakarta');
+    const afternoon = getIndonesianTimeContext(new Date('2026-12-11T09:30:00Z'), 'Asia/Jakarta');
+    const evening = getIndonesianTimeContext(new Date('2026-12-11T14:30:00Z'), 'Asia/Jakarta');
+    assert.equal(morning.greeting, 'Selamat pagi');
+    assert.equal(noon.greeting, 'Selamat siang');
+    assert.equal(afternoon.greeting, 'Selamat sore');
+    assert.equal(evening.greeting, 'Selamat malam');
+    console.log('✓ 8. Sapaan ramah sesuai waktu Indonesia (pagi/siang/sore/malam) OK');
+
+    console.log('\nSEMUA SMOKE TEST LULUS (8/8)!');
   } finally {
     if (serverProc && !serverProc.killed) {
       serverProc.kill('SIGTERM');

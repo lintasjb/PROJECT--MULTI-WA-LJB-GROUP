@@ -55,10 +55,10 @@ export default function Layout({
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all ${
                   active
                     ? 'bg-gradient-to-r from-cyan-500/20 to-emerald-500/10 text-cyan-300 border border-cyan-500/30 shadow-sm'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 border border-transparent'
+                    : 'text-slate-300 hover:bg-slate-800/70 hover:text-white border border-transparent'
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-cyan-400' : 'text-slate-400'}`} />
+                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-cyan-400' : 'text-slate-300'}`} />
                 <span>{item.label}</span>
               </button>
             );
@@ -74,7 +74,7 @@ export default function Layout({
               Status Realtime
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-bold ${
                 socketConnected
                   ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                   : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
@@ -88,8 +88,8 @@ export default function Layout({
               {socketConnected ? 'LIVE 24/7' : 'RECONNECT'}
             </span>
           </div>
-          <p className="mt-2 text-[11px] text-slate-400 truncate">
-            Login: <span className="font-semibold text-slate-200">{user?.username}</span>
+          <p className="mt-2 text-xs text-slate-300 truncate">
+            Login: <span className="font-semibold text-white">{user?.username}</span>
           </p>
         </div>
 
@@ -107,7 +107,7 @@ export default function Layout({
   return (
     <div className="flex h-screen w-full overflow-hidden bg-slate-950 text-slate-100">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:block">
+      <aside className="hidden w-72 shrink-0 lg:block">
         <SidebarContent />
       </aside>
 
@@ -142,11 +142,11 @@ export default function Layout({
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-white">
+              <span className="text-base font-bold text-white">
                 {NAV_ITEMS.find((n) => n.id === activeTab)?.label || 'Panel'}
               </span>
-              <span className="hidden sm:inline-block text-xs text-slate-500">
-                • LintasJB Group Customer Service Center
+              <span className="hidden sm:inline-block text-xs text-slate-300">
+                • LINTASJB GROUP Customer Service Center
               </span>
             </div>
           </div>

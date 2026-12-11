@@ -151,19 +151,93 @@ export function findRelevantKnowledge(sessionId, userMessage) {
   return scored.slice(0, 6);
 }
 
-function buildSystemPrompt(session, guides, knowledgeItems, contactName) {
+export function getIndonesianTimeContext(
+  date = new Date(),
+  timeZone = process.env.TZ || 'Asia/Jakarta'
+) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+
+  const hourPart = Number.parseInt(
+    parts.find((p) => p.type === 'hour')?.value || '0',
+    10
+  );
+  const minutePart = parts.find((p) => p.type === 'minute')?.value || '00';
+  const hour = Number.isFinite(hourPart) ? hourPart % 24 : 0;
+
+  let period = 'malam';
+  let greeting = 'Selamat malam';
+  if (hour >= 4 && hour < 11) {
+    period = 'pagi';
+    greeting = 'Selamat pagi';
+  } else if (hour >= 11 && hour < 15) {
+    period = 'siang';
+    greeting = 'Selamat siang';
+  } else if (hour >= 15 && hour < 18) {
+    period = 'sore';
+    greeting = 'Selamat sore';
+  }
+
+  const dateString = new Intl.DateTimeFormat('id-ID', {
+    timeZone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+
+  return {
+    hour,
+    period,
+    greeting,
+    timeString: `${String(hour).padStart(2, '0')}:${minutePart} WIB`,
+    dateString,
+    timeZone,
+  };
+}
+
+function shouldOpenWithGreeting(userMessage, priorHistoryCount) {
+  if (priorHistoryCount === 0) return true;
+  const norm = normalizeText(userMessage);
+  if (!norm) return false;
+  return /^(halo+|hai+|hi+|hello+|p+|permisi|assalam\w*|selamat (pagi|siang|sore|malam)|pagi|siang|sore|malam)\b/.test(
+    norm
+  ) || /\b(nama kamu|siapa kamu|siapa ini|kenalan)\b/.test(norm);
+}
+
+function buildSystemPrompt(
+  session,
+  guides,
+  knowledgeItems,
+  contactName,
+  timeCtx,
+  shouldGreet
+) {
   const botName = session.bot_name || 'CS Bot';
   const botTitle = session.bot_title || 'Customer Service WiFi LintasJB Group';
   const greeting = session.bot_greeting || '';
   const baseInstruction = (session.system_prompt || '').trim() || DEFAULT_WIFI_SYSTEM_PROMPT;
+
+  const greetingInstruction = shouldGreet
+    ? `- WAJIB sambut pelanggan secara ramah di awal balasan menggunakan ucapan waktu "${timeCtx.greeting}" (contoh: "${timeCtx.greeting}${contactName ? ` Kak ${contactName}` : ' Kak'}! Saya ${botName}, ${botTitle}. Ada yang bisa saya bantu ${timeCtx.period} ini?"). Jika pelanggan mengucapkan salam seperti Assalamualaikum, balas "Waalaikumsalam, ${timeCtx.greeting.toLowerCase()}...".`
+    : `- Pelanggan sedang melanjutkan percakapan. Tetap bersikap hangat dan selaras dengan waktu ${timeCtx.period} ini tanpa perlu mengulang perkenalan panjang.`;
 
   const parts = [
     `IDENTITAS BOT WHATSAPP SESI INI:`,
     `- Perusahaan: LintasJB Group`,
     `- Nama Bot AI: ${botName}`,
     `- Gelar / Jabatan: ${botTitle}`,
-    greeting ? `- Gaya Sapaan Khas: "${greeting}"` : '',
+    greeting ? `- Referensi Gaya Bicara Sesi: "${greeting}" (tetap utamakan ucapan "${timeCtx.greeting}" sesuai waktu sekarang)` : '',
     contactName ? `- Nama Pelanggan yang Sedang Chat: ${contactName}` : '',
+    '',
+    `WAKTU SAAT INI & ATURAN SAPAAN RAMAH:`,
+    `- Hari/Tanggal & Jam Sekarang: ${timeCtx.dateString}, pukul ${timeCtx.timeString}`,
+    `- Kondisi Waktu Sekarang: ${timeCtx.period.toUpperCase()} — Salam wajib: "${timeCtx.greeting}"`,
+    greetingInstruction,
     '',
     `INSTRUKSI UTAMA CUSTOMER SERVICE:`,
     baseInstruction,
@@ -460,8 +534,8 @@ export async function generateReply({
     };
   }
 
+  const timeCtx = getIndonesianTimeContext();
   const knowledgeItems = findRelevantKnowledge(session.id, userMessage);
-  const systemPrompt = buildSystemPrompt(session, guides, knowledgeItems, contactName);
 
   let history = Array.isArray(historyOverride)
     ? historyOverride
@@ -472,6 +546,17 @@ export async function generateReply({
   if (!lastMsg || lastMsg.role !== 'user' || lastMsg.content !== userMessage) {
     history = [...history, { role: 'user', content: userMessage }];
   }
+
+  const priorHistoryCount = Math.max(0, history.length - 1);
+  const shouldGreet = shouldOpenWithGreeting(userMessage, priorHistoryCount);
+  const systemPrompt = buildSystemPrompt(
+    session,
+    guides,
+    knowledgeItems,
+    contactName,
+    timeCtx,
+    shouldGreet
+  );
 
   const providerConfigs = getProviderConfigsMap();
   const chain = buildAttemptChain(session, providerConfigs);
@@ -516,7 +601,7 @@ export async function generateReply({
   const botName = session.bot_name || 'CS Bot';
   const botTitle = session.bot_title || 'Customer Service WiFi LintasJB Group';
   const fallbackReply =
-    `Halo${contactName ? ` Kak ${contactName}` : ''}, saya *${botName}* (${botTitle}).\n` +
+    `${timeCtx.greeting}${contactName ? ` Kak ${contactName}` : ' Kak'}, saya *${botName}* (${botTitle}).\n` +
     `Terima kasih telah menghubungi *LintasJB Group*. Pesan Anda sudah kami terima dan sedang kami teruskan ke tim CS/Teknisi kami agar segera dibantu.\n` +
     `Jika terkait gangguan WiFi, mohon sertakan *Nama*, *Alamat Lengkap*, dan *foto lampu modem* ya.`;
 

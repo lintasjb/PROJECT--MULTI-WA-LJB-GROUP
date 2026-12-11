@@ -114,7 +114,7 @@ export default function SessionsPage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-bold text-white">Manajemen Multi-Sesi WhatsApp</h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-300">
             Tambahkan banyak nomor WhatsApp sekaligus, masing-masing dengan Nama Bot AI &amp; Gelar CS yang berbeda.
           </p>
         </div>
@@ -165,7 +165,7 @@ export default function SessionsPage({
                       />
                       <h3 className="text-base font-bold text-white">{s.display_name}</h3>
                     </div>
-                    <p className="mt-0.5 text-xs font-mono text-slate-400">
+                    <p className="mt-0.5 text-xs font-mono text-slate-300">
                       ID: {s.id} • WA: {s.phone_number || 'Belum terhubung'} • Status: {s.liveStatus}
                     </p>
                   </div>
@@ -189,15 +189,15 @@ export default function SessionsPage({
                   <div className="flex items-center gap-2 text-xs">
                     <Bot className="h-4 w-4 text-cyan-400 shrink-0" />
                     <span className="font-bold text-cyan-300">{s.bot_name}</span>
-                    <span className="text-slate-500">|</span>
-                    <span className="text-slate-300 truncate">{s.bot_title}</span>
+                    <span className="text-slate-400">|</span>
+                    <span className="text-slate-200 truncate">{s.bot_title}</span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
                     <span>
-                      Provider: <strong className="text-slate-200">{s.ai_provider}</strong> ({s.ai_model})
+                      Provider: <strong className="text-white">{s.ai_provider}</strong> ({s.ai_model})
                     </span>
                     <span>
-                      Chat Hari Ini: <strong className="text-slate-200">{s.incomingToday}</strong> masuk /{' '}
+                      Chat Hari Ini: <strong className="text-white">{s.incomingToday}</strong> masuk /{' '}
                       <strong className="text-emerald-300">{s.botRepliesToday}</strong> dibalas AI
                     </span>
                   </div>

@@ -128,25 +128,25 @@ export default function SettingsPage({ overview, socket, onPasswordChanged }) {
 
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-              <span className="text-slate-400">Uptime Server</span>
+              <span className="text-slate-300">Uptime Server</span>
               <p className="mt-1 font-mono text-sm font-bold text-white">
                 {formatUptime(overview?.uptimeSeconds ?? 0)}
               </p>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-              <span className="text-slate-400">Memori RSS / Heap</span>
+              <span className="text-slate-300">Memori RSS / Heap</span>
               <p className="mt-1 font-mono text-sm font-bold text-white">
                 {overview?.memoryRssMb ?? 0} MB / {overview?.heapUsedMb ?? 0} MB
               </p>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-              <span className="text-slate-400">Runtime Node.js</span>
+              <span className="text-slate-300">Runtime Node.js</span>
               <p className="mt-1 font-mono text-sm font-bold text-cyan-300">
                 {overview?.nodeVersion || '-'}
               </p>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-              <span className="text-slate-400">Total Pesan Tersimpan</span>
+              <span className="text-slate-300">Total Pesan Tersimpan</span>
               <p className="mt-1 font-mono text-sm font-bold text-white">
                 {overview?.totalMessages ?? 0}
               </p>
@@ -156,7 +156,7 @@ export default function SettingsPage({ overview, socket, onPasswordChanged }) {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
             <div>
               <p className="text-xs font-bold text-white">Export Backup Koreksi &amp; KB WiFi</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-slate-300">
                 Unduh seluruh aturan koreksi dan pengetahuan CS WiFi dalam format JSON.
               </p>
             </div>
@@ -169,7 +169,7 @@ export default function SettingsPage({ overview, socket, onPasswordChanged }) {
             </button>
           </div>
 
-          <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/5 p-3 text-[11px] text-slate-300">
+          <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/5 p-3 text-xs text-slate-200">
             <strong className="text-cyan-300">SOP Update Local-First:</strong> Setiap ada pembaruan aplikasi, perubahan selalu diuji &amp; dijalankan di <strong>local</strong> terlebih dahulu agar bisa dicek sebelum di-push ke GitHub atau di-deploy ulang ke Docker VPS.
           </div>
         </div>

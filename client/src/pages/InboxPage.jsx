@@ -158,7 +158,7 @@ export default function InboxPage({ sessions, socket }) {
 
           <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60">
             {chats.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-slate-300">
                 Belum ada percakapan masuk. Pesan pelanggan WhatsApp akan tampil real-time di sini.
               </div>
             ) : (
@@ -178,21 +178,21 @@ export default function InboxPage({ sessions, socket }) {
                       <span className="text-sm font-bold text-white truncate">
                         {c.contact_name || formatPhone(c.remote_jid)}
                       </span>
-                      <span className="text-[10px] text-slate-500 shrink-0">
+                      <span className="text-xs text-slate-300 shrink-0">
                         {formatDateTime(c.last_message_at)}
                       </span>
                     </div>
                     <div className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-cyan-300 font-medium truncate">
+                      <span className="text-xs text-cyan-300 font-medium truncate">
                         {c.session_display_name} • Bot: {c.bot_name}
                       </span>
                       {c.unread_count > 0 && (
-                        <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
+                        <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-bold text-slate-950">
                           {c.unread_count}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-400 truncate">
+                    <p className="mt-1 text-xs text-slate-300 truncate">
                       {c.last_message_text || '-'}
                     </p>
                   </button>
@@ -222,7 +222,7 @@ export default function InboxPage({ sessions, socket }) {
                   <h3 className="text-sm font-bold text-white">
                     {selectedChat.contact_name || formatPhone(selectedChat.remote_jid)}
                   </h3>
-                  <p className="text-[11px] font-mono text-slate-400">
+                  <p className="text-xs font-mono text-slate-300">
                     {formatPhone(selectedChat.remote_jid)} • Sesi: {chatDetail.session?.display_name} (Bot:{' '}
                     {chatDetail.session?.bot_name})
                   </p>
@@ -265,26 +265,26 @@ export default function InboxPage({ sessions, socket }) {
                             : 'bg-emerald-950/70 border border-emerald-500/30 text-slate-100 rounded-tr-sm'
                         }`}
                       >
-                        <div className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
+                        <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
                           {isCustomer ? (
-                            <span className="text-slate-400">Pelanggan</span>
+                            <span className="text-slate-300">Pelanggan</span>
                           ) : isBot ? (
                             <span className="flex items-center gap-1 text-cyan-300">
-                              <Bot className="h-3 w-3" />
+                              <Bot className="h-3.5 w-3.5" />
                               {chatDetail.session?.bot_name || 'Bot AI'} ({m.ai_provider_used || 'AI'})
                             </span>
                           ) : (
                             <span className="flex items-center gap-1 text-emerald-300">
-                              <UserCheck className="h-3 w-3" />
+                              <UserCheck className="h-3.5 w-3.5" />
                               Admin LintasJB
                             </span>
                           )}
-                          <span className="text-slate-500 font-normal normal-case">
+                          <span className="text-slate-300 font-normal normal-case">
                             {formatDateTime(m.created_at)}
                           </span>
                         </div>
 
-                        <p className="whitespace-pre-wrap text-xs leading-relaxed">
+                        <p className="whitespace-pre-wrap text-sm leading-relaxed">
                           {m.message_text}
                         </p>
 
@@ -305,9 +305,9 @@ export default function InboxPage({ sessions, socket }) {
                                   target_jid: selectedChat.remote_jid,
                                 })
                               }
-                              className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-300 hover:bg-amber-500/25 border border-amber-500/30"
+                              className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300 hover:bg-amber-500/25 border border-amber-500/30"
                             >
-                              <Wrench className="h-3 w-3" />
+                              <Wrench className="h-3.5 w-3.5" />
                               Koreksi Jawaban Ini
                             </button>
                           </div>
