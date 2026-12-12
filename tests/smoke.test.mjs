@@ -297,7 +297,16 @@ async function run() {
     assert.equal(cleanReplyBrandText('*LINTASJB GROUP*'), '*LintasJB*');
     console.log('✓ 11. Pembersihan kata "Group" pada balasan bot (LintasJB) OK');
 
-    console.log('\nSEMUA SMOKE TEST LULUS (11/11)!');
+    // 12. Verify HTTP headers allow plain HTTP IP access (no upgrade-insecure-requests / HSTS)
+    const rootRes = await fetch(`${BASE_URL}/`);
+    assert.equal(rootRes.status, 200);
+    const csp = rootRes.headers.get('content-security-policy') || '';
+    const hsts = rootRes.headers.get('strict-transport-security');
+    assert.ok(!csp.includes('upgrade-insecure-requests'));
+    assert.equal(hsts, null);
+    console.log('✓ 12. Header HTTP aman untuk akses IP publik (tanpa HSTS/upgrade-insecure) OK');
+
+    console.log('\nSEMUA SMOKE TEST LULUS (12/12)!');
   } finally {
     if (serverProc && !serverProc.killed) {
       serverProc.kill('SIGTERM');
