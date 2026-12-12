@@ -445,19 +445,19 @@ export default function SessionModal({
               </div>
 
               <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                <label className="flex items-start gap-3 cursor-pointer">
+                <label className="flex items-start gap-3 cursor-not-allowed opacity-90">
                   <input
                     type="checkbox"
-                    checked={form.ignore_groups}
-                    onChange={(e) => setForm({ ...form, ignore_groups: e.target.checked })}
+                    checked={true}
+                    disabled
                     className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-950 text-cyan-500"
                   />
                   <div>
-                    <span className="block text-xs font-semibold text-slate-200">
-                      Abaikan Pesan dari Grup WhatsApp
+                    <span className="block text-xs font-semibold text-emerald-300">
+                      Abaikan Semua Pesan Grup (Aktif Permanen)
                     </span>
-                    <span className="text-[11px] text-slate-400">
-                      Direkomendasikan aktif agar bot hanya fokus membalas chat pribadi pelanggan WiFi.
+                    <span className="text-xs text-slate-300">
+                      Bot hanya membalas chat personal, tidak pernah menjawab pesan apapun di grup, komunitas, atau channel.
                     </span>
                   </div>
                 </label>

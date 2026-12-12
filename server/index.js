@@ -113,9 +113,13 @@ server.listen(config.port, () => {
     'SERVER',
     `${config.brandName} Multi-WA & AI CS Hub berjalan di http://0.0.0.0:${config.port}`
   );
-  sessionManager.bootAllAutoStartSessions().catch((err) => {
-    logger.error('WA', `Gagal boot sesi auto-start: ${err.message}`);
-  });
+  if (process.env.SKIP_WA_AUTOSTART === '1') {
+    logger.info('WA', 'SKIP_WA_AUTOSTART=1 aktif — sesi WhatsApp tidak dinyalakan otomatis (mode preview lokal).');
+  } else {
+    sessionManager.bootAllAutoStartSessions().catch((err) => {
+      logger.error('WA', `Gagal boot sesi auto-start: ${err.message}`);
+    });
+  }
 });
 
 // 24/7 stability: capture unhandled rejections & uncaught exceptions without crashing unnecessarily

@@ -77,7 +77,7 @@ router.post('/', (req, res) => {
   const takeoverMins = Math.max(0, Math.min(1440, Number.parseInt(body.human_takeover_minutes ?? 30, 10)));
 
   const botEnabled = body.bot_enabled === undefined ? 1 : body.bot_enabled ? 1 : 0;
-  const ignoreGroups = body.ignore_groups === undefined ? 1 : body.ignore_groups ? 1 : 0;
+  const ignoreGroups = 1;
   const autoStart = body.auto_start ? 1 : 0;
 
   db.prepare(
@@ -161,8 +161,7 @@ router.put('/:id', (req, res) => {
 
   const botEnabled =
     body.bot_enabled !== undefined ? (body.bot_enabled ? 1 : 0) : current.bot_enabled;
-  const ignoreGroups =
-    body.ignore_groups !== undefined ? (body.ignore_groups ? 1 : 0) : current.ignore_groups;
+  const ignoreGroups = 1;
   const autoStart =
     body.auto_start !== undefined ? (body.auto_start ? 1 : 0) : current.auto_start;
 

@@ -8,7 +8,10 @@ import {
   getIndonesianTimeContext,
   sanitizeCustomerName,
 } from '../server/services/aiService.js';
-import { extractIncomingPayload } from '../server/services/sessionManager.js';
+import {
+  extractIncomingPayload,
+  isPersonalDirectChat,
+} from '../server/services/sessionManager.js';
 
 const TEST_PORT = 3456;
 const BASE_URL = `http://127.0.0.1:${TEST_PORT}`;
@@ -306,7 +309,22 @@ async function run() {
     assert.equal(hsts, null);
     console.log('✓ 12. Header HTTP aman untuk akses IP publik (tanpa HSTS/upgrade-insecure) OK');
 
-    console.log('\nSEMUA SMOKE TEST LULUS (12/12)!');
+    // 13. Personal-only chat filter (ignore groups, communities, channels, broadcasts)
+    assert.equal(isPersonalDirectChat({ remoteJid: '6281234567890@s.whatsapp.net' }), true);
+    assert.equal(isPersonalDirectChat({ remoteJid: '138431191613648@lid' }), true);
+    assert.equal(isPersonalDirectChat({ remoteJid: '1203630123456789@g.us' }), false);
+    assert.equal(
+      isPersonalDirectChat({
+        remoteJid: '6281234567890@s.whatsapp.net',
+        participant: '628999@s.whatsapp.net',
+      }),
+      false
+    );
+    assert.equal(isPersonalDirectChat({ remoteJid: '120363000000@newsletter' }), false);
+    assert.equal(isPersonalDirectChat({ remoteJid: 'status@broadcast' }), false);
+    console.log('✓ 13. Filter wajib chat personal (tolak semua pesan grup/channel/broadcast) OK');
+
+    console.log('\nSEMUA SMOKE TEST LULUS (13/13)!');
   } finally {
     if (serverProc && !serverProc.killed) {
       serverProc.kill('SIGTERM');

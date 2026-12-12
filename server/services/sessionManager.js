@@ -147,6 +147,23 @@ function getExtFromMime(mimeType) {
   return 'jpg';
 }
 
+export function isPersonalDirectChat(msgKey) {
+  const jid = String(msgKey?.remoteJid || '').trim().toLowerCase();
+  if (!jid) return false;
+  if (
+    jid === 'status@broadcast' ||
+    jid.endsWith('@g.us') ||
+    jid.endsWith('@broadcast') ||
+    jid.endsWith('@newsletter')
+  ) {
+    return false;
+  }
+  if (msgKey?.participant) {
+    return false;
+  }
+  return jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid');
+}
+
 function formatPhoneFromJid(jid) {
   if (!jid) return '';
   return String(jid).split(':')[0].split('@')[0];
@@ -472,10 +489,10 @@ class SessionManager {
 
   async handleIncomingMessage(sessionId, sock, msg) {
     if (!msg?.key || !msg.message) return;
-    const remoteJid = msg.key.remoteJid;
-    if (!remoteJid || remoteJid === 'status@broadcast' || remoteJid.endsWith('@broadcast')) {
+    if (!isPersonalDirectChat(msg.key)) {
       return;
     }
+    const remoteJid = msg.key.remoteJid;
 
     const waMsgId = msg.key.id;
     if (waMsgId) {
@@ -496,11 +513,6 @@ class SessionManager {
 
     const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId);
     if (!session) return;
-
-    const isGroup = remoteJid.endsWith('@g.us');
-    if (isGroup && session.ignore_groups === 1) {
-      return;
-    }
 
     const contactName = msg.pushName || formatPhoneFromJid(remoteJid);
 
@@ -636,6 +648,7 @@ class SessionManager {
   }
 
   async processCustomerBatch({ sessionId, remoteJid, batch }) {
+    if (!isPersonalDirectChat({ remoteJid })) return;
     const { sock, contactName, items } = batch;
     const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId);
     if (!session || session.bot_enabled !== 1) return;
